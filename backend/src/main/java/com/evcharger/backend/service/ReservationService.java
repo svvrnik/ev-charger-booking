@@ -1,11 +1,14 @@
-package com.evcharger.backend.entity;
+package com.evcharger.backend.service;
 
 import com.evcharger.backend.dto.ReservationResponseDTO;
+import com.evcharger.backend.entity.*;
+import jakarta.transaction.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 
 @Service
@@ -18,9 +21,12 @@ public class ReservationService {
         this.chargerRepository = chargerRepository;
     }
 
+    @Transactional
     public ReservationResponseDTO createReservation(Long chargerId, String userId, Instant startTime, int durationHours) {
-        if (!startTime.truncatedTo(ChronoUnit.HOURS).equals(startTime)) {
-            throw new IllegalArgumentException("Reservation must start on a full hour");
+        Instant truncated = startTime.truncatedTo(ChronoUnit.MINUTES);
+        long minute = startTime.atZone(ZoneOffset.UTC).getMinute();
+        if (!truncated.equals(startTime) || (minute != 0 && minute != 30)) {
+            throw new IllegalArgumentException("Reservation must start at :00 or :30");
         }
         if (startTime.isBefore(Instant.now())) {
             throw new IllegalArgumentException("Reservation cannot start in the past");
