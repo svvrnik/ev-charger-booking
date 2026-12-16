@@ -8,7 +8,7 @@ import lombok.Setter;
 import java.time.Instant;
 
 @Entity
-@Table(name="chargers")
+@Table(name="reservation")
 @Getter
 @Setter
 @NoArgsConstructor
