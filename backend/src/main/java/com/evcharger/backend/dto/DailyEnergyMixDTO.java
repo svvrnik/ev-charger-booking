@@ -9,7 +9,7 @@ import java.util.Map;
 @Data
 @AllArgsConstructor
 public class DailyEnergyMixDTO {
-    LocalDate date;
-    Double cleanEnergyPercent;
-    Map<String, Double> averageFuelMix;
+    private LocalDate date;
+    private Double cleanEnergyPercent;
+    private Map<String, Double> averageFuelMix;
 }

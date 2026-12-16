@@ -9,5 +9,5 @@ import java.util.List;
 public class EnergyDTO {
     private Instant from;
     private Instant to;
-    List<FuelMixDTO> generationmix;
+    private List<FuelMixDTO> generationmix;
 }
