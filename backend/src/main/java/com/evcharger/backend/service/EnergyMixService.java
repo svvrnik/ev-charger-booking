@@ -21,7 +21,7 @@ public class EnergyMixService {
         this.carbonIntensityClient = carbonIntensityClient;
     }
 
-    public void calculateCleanEnergyMixForThreeDays(){
+    public List<DailyEnergyMixDTO> calculateCleanEnergyMixForThreeDays(){
         ZoneId ukZone = ZoneId.of("Europe/London");
         Instant from = LocalDate.now(ukZone).atStartOfDay(ukZone).toInstant();
         Instant to = LocalDate.now(ukZone).atStartOfDay(ukZone).plusDays(3).toInstant();
@@ -39,6 +39,8 @@ public class EnergyMixService {
             DailyEnergyMixDTO dailyEnergyMix = calculateForOneDay(today.plusDays(i), intervalsByDay.getOrDefault(today.plusDays(i), List.of()));
             dtoForDays.add(dailyEnergyMix);
         }
+
+        return dtoForDays;
     }
 
     private DailyEnergyMixDTO calculateForOneDay(LocalDate date, List<EnergyDTO> dayIntervals){
