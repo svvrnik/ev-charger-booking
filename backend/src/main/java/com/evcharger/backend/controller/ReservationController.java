@@ -1,7 +1,8 @@
-package com.evcharger.backend.entity;
+package com.evcharger.backend.controller;
 
 import com.evcharger.backend.dto.CreateReservationRequestDTO;
 import com.evcharger.backend.dto.ReservationResponseDTO;
+import com.evcharger.backend.entity.Charger;
 import com.evcharger.backend.service.ReservationService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
