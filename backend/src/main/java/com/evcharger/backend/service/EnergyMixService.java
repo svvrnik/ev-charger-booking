@@ -12,6 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -76,9 +77,15 @@ public class EnergyMixService {
         return new DailyEnergyMixDTO(date, cleanEnergySum, averageForFuels);
     }
 
+    private static Instant ceilToHalfHour(Instant t) {
+        long step = 30 * 60;
+        long s = t.getEpochSecond();
+        return Instant.ofEpochSecond(((s + step - 1) / step) * step);
+    }
+
     public ChargingWindowDTO findBestChargingWindow(int hours){
-        Instant from = LocalDate.now(UK_ZONE).atStartOfDay(UK_ZONE).toInstant();
-        Instant to = LocalDate.now(UK_ZONE).atStartOfDay(UK_ZONE).plusDays(2).toInstant();
+        Instant from = ceilToHalfHour(Instant.now());
+        Instant to = from.plus(48, ChronoUnit.HOURS);
         List<EnergyDTO> data = carbonIntensityClient.getCarbonIntensity(from,to).stream()
                 .filter(dto -> !dto.getFrom().isBefore(from) && dto.getFrom().isBefore(to))
                 .sorted(Comparator.comparing(EnergyDTO::getFrom)).
