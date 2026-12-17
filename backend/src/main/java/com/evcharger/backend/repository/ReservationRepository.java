@@ -1,5 +1,7 @@
-package com.evcharger.backend.entity;
+package com.evcharger.backend.repository;
 
+import com.evcharger.backend.entity.Reservation;
+import com.evcharger.backend.entity.ReservationStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.Instant;
