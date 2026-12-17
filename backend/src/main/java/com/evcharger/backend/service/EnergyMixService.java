@@ -49,7 +49,7 @@ public class EnergyMixService {
     private DailyEnergyMixDTO calculateForOneDay(LocalDate date, List<EnergyDTO> dayIntervals){
         int intervals = dayIntervals.size();
         if(intervals==0){
-            return new DailyEnergyMixDTO(date, 0.0, Map.of());
+            return new DailyEnergyMixDTO(date, null, Map.of());
         }
 
         Map<String, Double> sumForFuels = new HashMap<>();
