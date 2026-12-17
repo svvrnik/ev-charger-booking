@@ -1,5 +1,6 @@
 package com.evcharger.backend.controller;
 
+import com.evcharger.backend.dto.ChargerDTO;
 import com.evcharger.backend.dto.CreateReservationRequestDTO;
 import com.evcharger.backend.dto.ReservationResponseDTO;
 import com.evcharger.backend.entity.Charger;
@@ -45,7 +46,7 @@ public class ReservationController {
     }
 
     @GetMapping("/chargers")
-    public List<Charger> getChargers() {
+    public List<ChargerDTO> getChargers() {
         return reservationService.getAllChargers();
     }
 }

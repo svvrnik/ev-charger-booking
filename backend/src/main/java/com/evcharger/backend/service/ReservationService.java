@@ -1,5 +1,6 @@
 package com.evcharger.backend.service;
 
+import com.evcharger.backend.dto.ChargerDTO;
 import com.evcharger.backend.dto.ReservationResponseDTO;
 import com.evcharger.backend.entity.*;
 import com.evcharger.backend.repository.ChargerRepository;
@@ -79,7 +80,7 @@ public class ReservationService {
     }
 
     @Transactional
-    public List<Charger> getAllChargers() {
-        return chargerRepository.findAll();
+    public List<ChargerDTO> getAllChargers() {
+        return chargerRepository.findAll().stream().map(ChargerDTO::fromEntity).toList();
     }
 }
