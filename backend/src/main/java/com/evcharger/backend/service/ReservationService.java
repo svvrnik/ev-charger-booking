@@ -2,6 +2,8 @@ package com.evcharger.backend.service;
 
 import com.evcharger.backend.dto.ReservationResponseDTO;
 import com.evcharger.backend.entity.*;
+import com.evcharger.backend.repository.ChargerRepository;
+import com.evcharger.backend.repository.ReservationRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -10,6 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 @Service
 public class ReservationService {
@@ -50,5 +53,33 @@ public class ReservationService {
         Reservation reservation = new Reservation(charger, userId, startTime, endTime);
         Reservation saved = reservationRepository.save(reservation);
         return ReservationResponseDTO.fromEntity(saved);
+    }
+
+    @Transactional
+    public void cancelReservation(Long reservationId, String userId){
+        Reservation foundReservation = reservationRepository.findById(reservationId).orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Reservation not found")
+        );
+
+        if(!foundReservation.getUserId().equals(userId)){
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only cancel yours reservations");
+        }
+        foundReservation.setStatus(ReservationStatus.CANCELLED);
+        reservationRepository.save(foundReservation);
+    }
+
+    @Transactional
+    public List<ReservationResponseDTO> getUserReservations(String userId) {
+        return reservationRepository.findByUserIdOrderByStartTimeAsc(userId).stream().map(ReservationResponseDTO::fromEntity).toList();
+    }
+
+    @Transactional
+    public List<ReservationResponseDTO> getActiveReservations() {
+        return reservationRepository.findByStatusOrderByStartTimeAsc(ReservationStatus.ACTIVE).stream().map(ReservationResponseDTO::fromEntity).toList();
+    }
+
+    @Transactional
+    public List<Charger> getAllChargers() {
+        return chargerRepository.findAll();
     }
 }
