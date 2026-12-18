@@ -13,7 +13,6 @@ public class ReservationResponseDTO {
     private Long id;
     private Long chargerId;
     private String chargerName;
-    private String userId;
     private Instant startTime;
     private Instant endTime;
     private ReservationStatus status;
@@ -23,7 +22,6 @@ public class ReservationResponseDTO {
                 reservation.getId(),
                 reservation.getCharger().getId(),
                 reservation.getCharger().getName(),
-                reservation.getUserId(),
                 reservation.getStartTime(),
                 reservation.getEndTime(),
                 reservation.getStatus()

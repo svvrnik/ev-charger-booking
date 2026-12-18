@@ -29,7 +29,6 @@ export interface Reservation {
   id: number;
   chargerId: number;
   chargerName: string;
-  userId: string;
   startTime: string;
   endTime: string;
   status: ReservationStatus;
