@@ -1,0 +1,153 @@
+import { useEffect, useState } from 'react';
+import { cancelReservation, fetchUserReservations } from '../api';
+import type { Reservation } from '../types';
+
+function formatRange(startIso: string, endIso: string): string {
+  const start = new Date(startIso);
+  const end = new Date(endIso);
+
+  const datePart = new Intl.DateTimeFormat('pl-PL', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  }).format(start);
+
+  const timeFmt = new Intl.DateTimeFormat('pl-PL', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+  return `${datePart}, ${timeFmt.format(start)}–${timeFmt.format(end)}`;
+}
+
+interface MyReservationsListProps {
+  refreshKey: number;
+  onCancelled: () => void;
+}
+
+export function MyReservationsList({
+  refreshKey,
+  onCancelled,
+}: MyReservationsListProps) {
+  const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [cancellingId, setCancellingId] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      try {
+        const data = await fetchUserReservations();
+        if (!cancelled) {
+          setReservations(data);
+          setError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'Nie udało się pobrać Twoich rezerwacji.'
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshKey]);
+
+  async function handleCancel(id: number) {
+    setCancellingId(id);
+    setError(null);
+
+    try {
+      await cancelReservation(id);
+      onCancelled();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Nie udało się anulować rezerwacji.'
+      );
+    } finally {
+      setCancellingId(null);
+    }
+  }
+
+  return (
+    <section className="card-section">
+      <div className="section-header">
+        <h2>Moje rezerwacje</h2>
+        <p className="muted">
+          Rezerwacje przypisane do tej przeglądarki (identyfikator w nagłówku X-User-Id).
+        </p>
+      </div>
+
+      {error && (
+        <div className="error-box" role="alert" style={{ marginBottom: '1rem' }}>
+          {error}
+        </div>
+      )}
+
+      {loading ? (
+        <p className="info-box">Ładowanie rezerwacji...</p>
+      ) : reservations.length === 0 ? (
+        <p className="muted">Nie masz jeszcze żadnych rezerwacji.</p>
+      ) : (
+        <ul className="reservation-list">
+          {reservations.map((res) => {
+            const isCancelled = res.status === 'CANCELLED';
+            const isBusy = cancellingId === res.id;
+
+            return (
+              <li
+                key={res.id}
+                className={`reservation-item ${
+                  isCancelled ? 'reservation-item--cancelled' : ''
+                }`}
+              >
+                <div className="reservation-info">
+                  <strong>{res.chargerName}</strong>
+                  <span className="muted">
+                    {formatRange(res.startTime, res.endTime)}
+                  </span>
+                </div>
+
+                <div className="reservation-actions">
+                  <span
+                    className={
+                      isCancelled ? 'badge-cancelled' : 'badge-clean'
+                    }
+                  >
+                    {isCancelled ? 'Anulowana' : 'Aktywna'}
+                  </span>
+
+                  {!isCancelled && (
+                    <button
+                      type="button"
+                      className="btn-danger"
+                      onClick={() => handleCancel(res.id)}
+                      disabled={isBusy}
+                    >
+                      {isBusy ? 'Anulowanie...' : 'Anuluj'}
+                    </button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
