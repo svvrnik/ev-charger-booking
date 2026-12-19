@@ -20,6 +20,48 @@ function formatRange(startIso: string, endIso: string): string {
   return `${datePart}, ${timeFmt.format(start)}–${timeFmt.format(end)}`;
 }
 
+function formatIcsDate(iso: string): string {
+  return new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+}
+
+function escapeIcsText(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\r?\n/g, '\\n');
+}
+
+function downloadReservationIcs(res: Reservation): void {
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//EV Charger Booking//PL',
+    'CALSCALE:GREGORIAN',
+    'BEGIN:VEVENT',
+    `UID:ev-reservation-${res.id}@ev-charger-booking`,
+    `DTSTAMP:${formatIcsDate(new Date().toISOString())}`,
+    `DTSTART:${formatIcsDate(res.startTime)}`,
+    `DTEND:${formatIcsDate(res.endTime)}`,
+    `SUMMARY:${escapeIcsText(`Ładowanie EV - ${res.chargerName}`)}`,
+    `DESCRIPTION:${escapeIcsText(`Rezerwacja ładowarki ${res.chargerName} (#${res.id})`)}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ];
+
+  const blob = new Blob([`${lines.join('\r\n')}\r\n`], {
+    type: 'text/calendar;charset=utf-8',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `ev-reservation-${res.id}.ics`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 interface MyReservationsListProps {
   refreshKey: number;
   onCancelled: () => void;
@@ -133,14 +175,25 @@ export function MyReservationsList({
                   </span>
 
                   {!isCancelled && (
-                    <button
-                      type="button"
-                      className="btn-danger"
-                      onClick={() => handleCancel(res.id)}
-                      disabled={isBusy}
-                    >
-                      {isBusy ? 'Anulowanie...' : 'Anuluj'}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => downloadReservationIcs(res)}
+                        title="Pobierz plik .ics do Google lub Apple Calendar"
+                      >
+                        Do kalendarza
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn-danger"
+                        onClick={() => handleCancel(res.id)}
+                        disabled={isBusy}
+                      >
+                        {isBusy ? 'Anulowanie...' : 'Anuluj'}
+                      </button>
+                    </>
                   )}
                 </div>
               </li>
