@@ -128,6 +128,12 @@ export function EnergyMixSection() {
                       <span className="muted">czystej energii</span>
                     </div>
 
+                    <p className="data-completeness">
+                      {day.intervalCount >= day.expectedIntervalCount
+                        ? `Pełna doba (${day.intervalCount}/${day.expectedIntervalCount})`
+                        : `Dane częściowe: ${day.intervalCount}/${day.expectedIntervalCount} przedziałów`}
+                    </p>
+
                     <div className="fuel-list">
                       {sortedFuels.map(([fuel, perc]) => {
                         const isClean = CLEAN_FUELS.has(fuel);
