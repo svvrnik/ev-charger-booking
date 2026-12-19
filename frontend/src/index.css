@@ -338,3 +338,21 @@ body {
   opacity: 0.6;
   cursor: not-allowed;
 }
+.calendar-filter {
+  display: flex;
+  margin-bottom: 1rem;
+}
+
+.fc {
+  --fc-border-color: var(--border);
+  --fc-today-bg-color: #f0fdf4;
+  --fc-button-bg-color: var(--surface);
+  --fc-button-border-color: var(--border);
+  --fc-button-text-color: var(--text);
+  --fc-button-hover-bg-color: #f1f5f9;
+  --fc-button-hover-border-color: var(--border);
+  --fc-button-active-bg-color: var(--clean-soft);
+  --fc-button-active-border-color: var(--clean);
+  --fc-button-active-text-color: #15803d;
+  font-size: 0.9rem;
+}
