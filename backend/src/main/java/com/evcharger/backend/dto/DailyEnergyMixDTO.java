@@ -12,4 +12,6 @@ public class DailyEnergyMixDTO {
     private LocalDate date;
     private Double cleanEnergyPercent;
     private Map<String, Double> averageFuelMix;
+    private int intervalCount;
+    private int expectedIntervalCount;
 }
