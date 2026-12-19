@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -48,8 +49,9 @@ public class EnergyMixService {
 
     private DailyEnergyMixDTO calculateForOneDay(LocalDate date, List<EnergyDTO> dayIntervals){
         int intervals = dayIntervals.size();
+        int expectedIntervals = expectedIntervalsFor(date);
         if(intervals==0){
-            return new DailyEnergyMixDTO(date, null, Map.of());
+            return new DailyEnergyMixDTO(date, null, Map.of(), 0, expectedIntervals);
         }
 
         Map<String, Double> sumForFuels = new HashMap<>();
@@ -74,7 +76,7 @@ public class EnergyMixService {
                 cleanEnergySum+=averageForFuels.get(fuel);
             }
         }
-        return new DailyEnergyMixDTO(date, cleanEnergySum, averageForFuels);
+        return new DailyEnergyMixDTO(date, cleanEnergySum, averageForFuels, intervals, expectedIntervals);
     }
 
     private static Instant ceilToHalfHour(Instant t) {
@@ -132,5 +134,11 @@ public class EnergyMixService {
         }
         averageCleanEnergyPercent = averageCleanEnergyPercent/window.size();
         return averageCleanEnergyPercent;
+    }
+
+    private int expectedIntervalsFor(LocalDate date) {
+        Instant start = date.atStartOfDay(UK_ZONE).toInstant();
+        Instant end = date.plusDays(1).atStartOfDay(UK_ZONE).toInstant();
+        return (int) (Duration.between(start, end).toMinutes() / 30);
     }
 }
