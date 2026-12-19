@@ -4,6 +4,8 @@ export interface DailyEnergyMix {
   date: string;
   cleanEnergyPercent: number | null;
   averageFuelMix: Record<string, number>;
+  intervalCount: number;
+  expectedIntervalCount: number;
 }
 
 export interface ChargingWindow {
