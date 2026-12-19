@@ -195,13 +195,11 @@ Run the backend tests from the `backend` directory:
 
 The backend tests cover:
 
-- Energy mix calculations and clean energy share.
-- Charging window calculations, including windows across midnight and missing intervals.
-- Reservation validation, ownership and cancellation.
-- REST controllers and error responses.
-- Database rules for overlapping reservations.
-- URL creation, timestamp parsing and error handling in the Carbon Intensity API client. The API responses are mocked in these tests.
-
+- `CarbonIntensityClientTest`: URL formatting, parsing timestamps without seconds, splitting requests longer than 24 hours with deduplication by start timestamp, and returning HTTP 503 when the external API responds with 400 or 500. API responses are mocked with `MockRestServiceServer`.
+- `EnergyMixServiceTest`: daily fuel averages and clean energy share (counting only biomass, nuclear, hydro, wind and solar), returning `null` for empty days, averaging partial days, finding the cleanest window for 1 to 6 hours (including windows across midnight), rejecting windows with gaps, skipping past intervals, enforcing half-hour starts and returning HTTP 503 when there is not enough continuous data.
+- `ReservationServiceTest`: validating start times (not in the past, full hour or half past with zero seconds) and duration limits (1 to 6 hours), verifying exact overlap query boundaries with `ACTIVE` status, rejecting overlapping slots with HTTP 409, returning HTTP 404 for unknown chargers or reservations, and checking ownership when cancelling (HTTP 403 for another user).
+- `EnergyControllerTest` and `ReservationControllerTest`: `MockMvc` tests for valid requests, HTTP 400 validation errors with `detail` messages, missing `X-User-Id` headers, HTTP 403 when cancelling another user's reservation, mapping overlap conflicts and `DataIntegrityViolationException` to HTTP 409, and confirming that `GET /api/reservations/active` does not expose `userId`.
+- `ReservationRepositoryTest`: integration tests on real PostgreSQL 16 (via Testcontainers) verifying overlap detection, allowing adjacent time slots and different chargers at the same time, ignoring `CANCELLED` reservations, and confirming that the database constraint rejects a second overlapping active reservation.
 The repository tests use Testcontainers with PostgreSQL. Docker is needed to run them. These tests are skipped when Docker is not available.
 
 ### Frontend
@@ -221,6 +219,16 @@ npm run build
 npm run lint
 ```
 
+### Why these tests matter
+
+The tests focus on the parts where a bug would break core rules or give users wrong information:
+
+- External API handling (`CarbonIntensityClientTest`): the client builds date-range URLs, parses timestamps without seconds, splits requests longer than 24 hours and deduplicates overlapping boundary intervals. Mocking HTTP responses also checks that 400 and 500 API errors turn into HTTP 503 without depending on live network access.
+- Calculation logic (`EnergyMixServiceTest`): clean energy percentages and charging windows are the main output of the app. Bugs like wrong averaging, ignoring gaps between half-hour intervals, stopping at midnight or picking past slots would produce misleading recommendations.
+- Business rules and ownership (`ReservationServiceTest`): input validation (past dates, half-hour alignment, 1 to 6 hour duration), overlap query boundaries and ownership checks protect reservation data before anything is saved or cancelled.
+- Database constraint (`ReservationRepositoryTest`): preventing overlapping active reservations is the most critical rule in the project. It is tested against a real PostgreSQL container via Testcontainers because in-memory databases like H2 do not support PostgreSQL GiST exclusion constraints.
+- HTTP contract and privacy (`EnergyControllerTest`, `ReservationControllerTest`): controller tests verify status codes, error payloads (`detail` field), handling of `DataIntegrityViolationException` as HTTP 409 when a race condition hits the database, and making sure `GET /api/reservations/active` never returns `userId`.
+- Frontend user flows: frontend tests check that key screens behave correctly during normal use and errors, including form actions, reservation list behaviour and visible error messages.
 ## Main design decisions
 
 - The frontend and backend are separate applications.
@@ -233,6 +241,16 @@ npm run lint
 - The database uses a half-open time range, so reservations from 10:00 to 11:00 and from 11:00 to 12:00 are allowed one after the other.
 - A cancelled reservation stays in the database with the `CANCELLED` status. It does not block the charger for a new reservation.
 
+## Additional features
+
+Besides the required features, the app includes a few extra improvements:
+
+- Light and dark mode: users can switch between themes in the top bar. The choice is saved in `localStorage`, and on the first visit the app uses the system preference.
+- Calendar export: active reservations can be downloaded as an .ics file for calendar apps.
+- Responsive layout: cards, forms and navigation adapt to smaller screens.
+- Data completeness info: each day card with data shows how many half-hour intervals were returned compared to the expected number for that day in the `Europe/London` time zone.
+- Extra concurrency protection: apart from checking conflicts in the service, PostgreSQL uses a `btree_gist` exclusion constraint to prevent overlapping active reservations even when two requests arrive at the same time.
+- Missing data and cancelled bookings: empty days show a no-data message with a dashed border instead of `0%`, and cancelled reservations stay visible in the user's list without blocking the charger.
 ## Deployment
 
 The backend includes a Dockerfile and can be deployed as a container. The database connection is set with the `DB_URL` environment variable. The allowed frontend address is set with `CORS_ALLOWED_ORIGINS`. The frontend uses `VITE_API_URL` to find the backend.
