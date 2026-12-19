@@ -26,7 +26,7 @@ describe('api client', () => {
     vi.unstubAllGlobals();
   });
 
-  it('wyciąga pole detail z ProblemDetail i rzuca Error z tym tekstem', async () => {
+  it('extracts detail from ProblemDetail and throws Error with that message', async () => {
     fetchMock.mockResolvedValueOnce(
       new Response(
         JSON.stringify({
@@ -46,8 +46,7 @@ describe('api client', () => {
     );
   });
 
-  it('wysyła stały X-User-Id (UUID) zapisany w localStorage między wywołaniami', async () => {
-    fetchMock.mockImplementation(async () =>
+  it('sends a persistent X-User-Id UUID stored in localStorage across requests', async () => {  fetchMock.mockImplementation(async () =>
       new Response(JSON.stringify([]), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
@@ -68,7 +67,7 @@ describe('api client', () => {
     expect(Object.values(localStorage)).toContain(firstId);
   });
 
-  it('dla odpowiedzi błędu bez JSON-a rzuca "Błąd serwera (500)"', async () => {
+  it('throws "Błąd serwera (500)" for non-JSON error responses', async () => {
     fetchMock.mockResolvedValueOnce(
       new Response('Internal Server Error', {
         status: 500,
@@ -79,7 +78,7 @@ describe('api client', () => {
     await expect(fetchUserReservations()).rejects.toThrow('Błąd serwera (500)');
   });
 
-  it('odpowiedź 204 (anulowanie) nie wywala parsowania JSON', async () => {
+  it('handles 204 No Content response without failing JSON parsing', async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
 
     await expect(cancelReservation(42)).resolves.toBeUndefined();
